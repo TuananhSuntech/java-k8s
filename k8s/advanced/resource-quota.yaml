@@ -1,0 +1,57 @@
+# ResourceQuota = giới hạn TỔNG tài nguyên cho 1 namespace
+# Ví dụ: namespace "dev" chỉ được dùng tối đa 2 CPU, 2GB RAM
+apiVersion: v1
+kind: ResourceQuota
+
+metadata:
+  name: dev-quota
+  namespace: dev
+
+spec:
+  hard:
+    # Giới hạn tài nguyên
+    requests.cpu: "1"              # Tổng CPU requests tối đa 1 core
+    requests.memory: "1Gi"         # Tổng RAM requests tối đa 1 GB
+    limits.cpu: "2"                # Tổng CPU limits tối đa 2 core
+    limits.memory: "2Gi"           # Tổng RAM limits tối đa 2 GB
+
+    # Giới hạn số lượng resource
+    pods: "5"                      # Tối đa 5 Pods
+    services: "3"                  # Tối đa 3 Services
+    configmaps: "5"                # Tối đa 5 ConfigMaps
+    secrets: "5"                   # Tối đa 5 Secrets
+    persistentvolumeclaims: "3"    # Tối đa 3 PVC
+
+# Khi vượt quota → K8s KHÔNG CHO tạo thêm resource
+# Error: "exceeded quota: dev-quota"
+
+---
+
+# LimitRange = giới hạn MỖI container và đặt default
+# Nếu Pod không khai báo resources → tự gán default
+apiVersion: v1
+kind: LimitRange
+
+metadata:
+  name: dev-limit-range
+  namespace: dev
+
+spec:
+  limits:
+    - type: Container
+      # default → giá trị mặc định nếu Pod không khai báo limits
+      default:
+        cpu: "500m"
+        memory: "256Mi"
+      # defaultRequest → giá trị mặc định cho requests
+      defaultRequest:
+        cpu: "100m"
+        memory: "128Mi"
+      # max → giới hạn tối đa MỖI container
+      max:
+        cpu: "1"
+        memory: "512Mi"
+      # min → giới hạn tối thiểu MỖI container
+      min:
+        cpu: "50m"
+        memory: "64Mi"

@@ -1,0 +1,7 @@
+# Chart.yaml = thông tin về Helm chart (giống package.json)
+apiVersion: v2
+name: hello-k8s                    # Tên chart
+description: Hello World Spring Boot on Kubernetes
+type: application                   # application = app, library = thư viện
+version: 1.0.0                     # Version của chart
+appVersion: "4.0.0"                # Version của Docker image

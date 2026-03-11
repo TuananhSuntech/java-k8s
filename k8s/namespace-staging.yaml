@@ -1,0 +1,7 @@
+# Tạo namespace "staging" — môi trường kiểm thử trước production
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: staging
+  labels:
+    environment: staging

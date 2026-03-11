@@ -1,0 +1,68 @@
+# ============================================================
+# VirtualService = Điều hướng traffic (giống Ingress nhưng mạnh hơn)
+# ============================================================
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+
+metadata:
+  name: hello-k8s-vs
+
+spec:
+  hosts:
+    - hello-k8s-clusterip          # Service đích
+
+  http:
+    - route:
+        - destination:
+            host: hello-k8s-clusterip
+            port:
+              number: 80
+
+      # timeout → nếu request > 5s → trả lỗi
+      timeout: 5s
+
+      # retries → tự động retry khi lỗi
+      retries:
+        attempts: 3                # Retry tối đa 3 lần
+        perTryTimeout: 2s          # Mỗi lần retry timeout 2s
+        retryOn: 5xx               # Chỉ retry khi lỗi 5xx
+
+---
+
+# ============================================================
+# DestinationRule = Cấu hình cho traffic đến Service
+# ============================================================
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+
+metadata:
+  name: hello-k8s-dr
+
+spec:
+  host: hello-k8s-clusterip
+
+  trafficPolicy:
+    # Circuit Breaker → ngắt mạch khi quá nhiều lỗi
+    # Tránh gửi request đến Pod đang lỗi
+    connectionPool:
+      http:
+        h2UpgradePolicy: DEFAULT
+        http1MaxPendingRequests: 100  # Max request đợi
+        http2MaxRequests: 1000        # Max request đồng thời
+
+    outlierDetection:
+      consecutive5xxErrors: 5        # 5 lỗi liên tiếp → đuổi Pod ra khỏi pool
+      interval: 10s                  # Kiểm tra mỗi 10s
+      baseEjectionTime: 30s         # Pod bị loại 30s rồi cho vào lại
+      maxEjectionPercent: 50         # Tối đa loại 50% Pod
+
+    # mTLS → Mã hóa traffic giữa các service (tự động)
+    tls:
+      mode: ISTIO_MUTUAL            # Istio tự quản lý certificate
+
+# Kết quả:
+# ✅ Traffic tự động retry khi lỗi 5xx
+# ✅ Circuit breaker khi Pod lỗi nhiều
+# ✅ mTLS encrypt traffic giữa services
+# ✅ Timeout 5s cho mỗi request
+# TẤT CẢ không cần sửa code!

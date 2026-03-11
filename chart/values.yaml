@@ -1,0 +1,61 @@
+# values.yaml = TẤT CẢ config ở 1 chỗ
+# Thay đổi giá trị ở đây → tự động cập nhật tất cả YAML templates
+# Mỗi môi trường (dev/staging/prod) dùng values file riêng
+
+# --- App ---
+replicaCount: 2                    # Số Pod
+
+image:
+  repository: hello-k8s            # Tên Docker image
+  tag: "4.0.0"                     # Version image
+  pullPolicy: IfNotPresent         # Chỉ pull nếu chưa có trên máy
+
+# --- Config ---
+config:
+  APP_ENV: "production"
+  APP_MESSAGE: "Hello from Helm!"
+  APP_VERSION: "4.0.0"
+
+secret:
+  DB_PASSWORD: "helmSecretPass123"
+  API_KEY: "helm-key-999"
+
+# --- Service ---
+service:
+  type: NodePort                   # NodePort để truy cập từ ngoài
+  port: 80                         # Port Service
+  targetPort: 8080                 # Port container
+  nodePort: 30090                  # Port mở ra ngoài
+
+# --- Ingress ---
+ingress:
+  enabled: false                   # true = bật Ingress
+
+# --- Resources ---
+resources:
+  requests:
+    memory: "256Mi"
+    cpu: "250m"
+  limits:
+    memory: "512Mi"
+    cpu: "500m"
+
+# --- Health Checks ---
+livenessProbe:
+  path: /actuator/health
+  port: 8080
+  initialDelaySeconds: 30
+  periodSeconds: 10
+
+readinessProbe:
+  path: /actuator/health
+  port: 8080
+  initialDelaySeconds: 10
+  periodSeconds: 5
+
+# --- Autoscaling ---
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 50

@@ -1,0 +1,47 @@
+# DaemonSet = chạy đúng 1 Pod trên MỖI Node
+# Không cần replicas — K8s tự điều chỉnh theo số Node
+# 3 Node → 3 Pod, thêm Node thứ 4 → tự tạo Pod thứ 4
+apiVersion: apps/v1
+kind: DaemonSet
+
+metadata:
+  name: log-collector
+  labels:
+    app: log-collector
+
+spec:
+  selector:
+    matchLabels:
+      app: log-collector
+
+  template:
+    metadata:
+      labels:
+        app: log-collector
+    spec:
+      containers:
+        - name: log-collector
+          image: busybox:1.36
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "Log collector started on node: $(hostname)"
+              while true; do
+                echo "$(date) - Collecting logs from $(hostname)..."
+                sleep 30
+              done
+
+          resources:
+            requests:
+              memory: "32Mi"
+              cpu: "50m"
+            limits:
+              memory: "64Mi"
+              cpu: "100m"
+
+      # tolerations → cho phép chạy trên master node
+      # Mặc định master node có taint "NoSchedule" (không cho Pod thường chạy)
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule

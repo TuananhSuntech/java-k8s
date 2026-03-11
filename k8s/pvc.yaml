@@ -1,0 +1,25 @@
+# PersistentVolumeClaim (PVC) = yêu cầu K8s cấp ổ đĩa
+# K8s sẽ tự tạo PersistentVolume (PV) phù hợp và gắn vào PVC
+apiVersion: v1
+kind: PersistentVolumeClaim
+
+metadata:
+  name: hello-k8s-data            # Tên PVC (dùng trong Deployment để mount)
+
+spec:
+  # accessModes = chế độ truy cập
+  #   ReadWriteOnce (RWO) = 1 Node đọc/ghi (phổ biến nhất)
+  #   ReadOnlyMany  (ROX) = nhiều Node chỉ đọc
+  #   ReadWriteMany (RWX) = nhiều Node đọc/ghi (cần storage đặc biệt: NFS, EFS...)
+  accessModes:
+    - ReadWriteOnce
+
+  # resources.requests.storage = dung lượng cần cấp
+  resources:
+    requests:
+      storage: 100Mi              # Yêu cầu 100 MB ổ đĩa
+
+  # storageClassName = loại storage
+  # Docker Desktop cung cấp "hostpath" = lưu trên ổ đĩa máy host
+  # Trên cloud: gp3 (AWS EBS), pd-standard (GCP), managed-premium (Azure)
+  storageClassName: hostpath

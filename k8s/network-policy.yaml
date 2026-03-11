@@ -1,0 +1,42 @@
+# NetworkPolicy = firewall cho Pod
+# Chỉ cho phép traffic từ nguồn được chỉ định
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+
+metadata:
+  name: hello-k8s-netpol
+  namespace: default
+
+spec:
+  # podSelector → Policy áp dụng cho Pod nào
+  podSelector:
+    matchLabels:
+      app: hello-k8s              # Áp dụng cho Pod có label "app: hello-k8s"
+
+  # policyTypes → Loại traffic cần kiểm soát
+  policyTypes:
+    - Ingress                      # Ingress = traffic ĐI VÀO Pod (không phải Ingress resource)
+
+  # ingress → Luật cho traffic đi vào
+  ingress:
+    # Luật 1: Cho phép traffic từ Ingress Controller
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 8080               # Chỉ cho phép truy cập port 8080
+
+    # Luật 2: Cho phép traffic từ cùng namespace (Pod trong default namespace)
+    - from:
+        - podSelector: {}          # {} = tất cả Pod trong cùng namespace
+      ports:
+        - protocol: TCP
+          port: 8080
+
+# Kết quả:
+# ✅ Ingress Controller → hello-k8s Pod (port 8080)
+# ✅ Pod khác trong default namespace → hello-k8s Pod (port 8080)
+# ❌ Pod từ namespace khác (dev, staging) → hello-k8s Pod (BỊ CHẶN)
+# ❌ Truy cập port khác (không phải 8080) → BỊ CHẶN

@@ -1,0 +1,11 @@
+# ConfigMap = lưu config dưới dạng key-value
+# Tách config ra khỏi code → đổi config không cần build lại image
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hello-k8s-config          # Tên ConfigMap (dùng để tham chiếu trong Deployment)
+data:
+  # Mỗi dòng = 1 cặp key: value
+  APP_ENV: "production"            # Môi trường chạy
+  APP_MESSAGE: "Hello from ConfigMap!"  # Message hiển thị (thay vì hardcode trong code)
+  APP_VERSION: "2.0.0"            # Version app

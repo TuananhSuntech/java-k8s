@@ -1,0 +1,7 @@
+# Tạo namespace "dev" — môi trường phát triển
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: dev                  # Tên namespace
+  labels:
+    environment: development  # Label để phân loại

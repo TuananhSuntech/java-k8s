@@ -1,0 +1,33 @@
+# Job = chạy 1 task rồi dừng (không chạy mãi như Deployment)
+# Ví dụ: backup DB, xử lý batch data, migration...
+apiVersion: batch/v1
+kind: Job
+
+metadata:
+  name: hello-job
+
+spec:
+  # backoffLimit → số lần retry nếu Job fail
+  backoffLimit: 3
+
+  # template → Pod sẽ chạy task
+  template:
+    spec:
+      containers:
+        - name: hello-job
+          image: busybox:1.36
+          # command → lệnh cần chạy
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "=== JOB BAT DAU ==="
+              echo "Thoi gian: $(date)"
+              echo "Dang xu ly du lieu..."
+              sleep 5
+              echo "Xu ly xong!"
+              echo "=== JOB KET THUC ==="
+
+      # restartPolicy → khi container kết thúc
+      # Never = không restart (Job chạy 1 lần rồi dừng)
+      # OnFailure = chỉ restart khi fail
+      restartPolicy: Never

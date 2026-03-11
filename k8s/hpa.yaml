@@ -1,0 +1,27 @@
+# HPA = Horizontal Pod Autoscaler
+# Tự động tăng/giảm số Pod dựa theo CPU usage
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+
+metadata:
+  name: hello-k8s-hpa
+
+spec:
+  # scaleTargetRef → HPA quản lý Deployment nào
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: hello-k8s              # Tên Deployment cần autoscale
+
+  minReplicas: 1                  # Tối thiểu 1 Pod (không bao giờ giảm xuống 0)
+  maxReplicas: 5                  # Tối đa 5 Pod (không tăng quá 5)
+
+  # metrics → Điều kiện để scale
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50   # Khi CPU trung bình > 50% → tăng Pod
+                                   # Khi CPU trung bình < 50% → giảm Pod

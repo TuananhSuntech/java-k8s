@@ -1,0 +1,89 @@
+# apiVersion: apps/v1 → Phiên bản API của K8s để tạo Deployment
+apiVersion: apps/v1
+
+# kind: Deployment → Loại resource cần tạo
+# Deployment = quản lý việc tạo, cập nhật, rollback các Pod
+kind: Deployment
+
+# metadata → Thông tin mô tả cho Deployment
+metadata:
+  name: hello-k8s          # Tên của Deployment (dùng trong các lệnh kubectl)
+  labels:
+    app: hello-k8s          # Nhãn gắn cho Deployment, dùng để phân loại/tìm kiếm
+
+# spec → Định nghĩa chi tiết Deployment sẽ chạy như thế nào
+spec:
+  replicas: 1               # Dùng 1 Pod vì PVC ReadWriteOnce chỉ cho 1 Node mount
+
+  # selector → Cách Deployment tìm ra Pod nào thuộc về nó
+  selector:
+    matchLabels:
+      app: hello-k8s        # Deployment quản lý tất cả Pod có label "app: hello-k8s"
+
+  # template → Khuôn mẫu để tạo Pod
+  template:
+    metadata:
+      labels:
+        app: hello-k8s      # Label gắn cho mỗi Pod (phải khớp với selector ở trên)
+    spec:
+      containers:
+        - name: hello-k8s            # Tên container bên trong Pod
+          image: hello-k8s:4.0.0     # Docker image để chạy (tên:tag đã build ở bước trước)
+          ports:
+            - containerPort: 8080    # Port mà app Spring Boot lắng nghe bên trong container
+
+          # envFrom → Inject TẤT CẢ key-value từ ConfigMap/Secret thành environment variables
+          envFrom:
+            # configMapRef → lấy tất cả data từ ConfigMap "hello-k8s-config"
+            # APP_ENV, APP_MESSAGE, APP_VERSION → thành env var trong container
+            - configMapRef:
+                name: hello-k8s-config
+            # secretRef → lấy tất cả data từ Secret "hello-k8s-secret"
+            # DB_PASSWORD, API_KEY → thành env var trong container
+            - secretRef:
+                name: hello-k8s-secret
+
+          # livenessProbe → K8s kiểm tra app còn sống không
+          # Nếu fail → K8s tự RESTART Pod
+          livenessProbe:
+            httpGet:
+              path: /actuator/health  # Gọi GET đến endpoint này
+              port: 8080              # Trên port này
+            initialDelaySeconds: 30   # Đợi 30s sau khi Pod start mới bắt đầu kiểm tra
+            periodSeconds: 10         # Kiểm tra mỗi 10 giây
+
+          # readinessProbe → K8s kiểm tra app đã sẵn sàng nhận request chưa
+          # Nếu fail → Service KHÔNG gửi traffic đến Pod này (nhưng không restart)
+          readinessProbe:
+            httpGet:
+              path: /actuator/health  # Gọi GET đến endpoint này
+              port: 8080              # Trên port này
+            initialDelaySeconds: 10   # Đợi 10s rồi mới kiểm tra (app cần thời gian khởi động)
+            periodSeconds: 5          # Kiểm tra mỗi 5 giây
+
+          # resources → Giới hạn tài nguyên cho container
+          resources:
+            # requests → Tài nguyên TỐI THIỂU K8s sẽ cấp cho container
+            # K8s dùng giá trị này để quyết định đặt Pod vào Node nào
+            requests:
+              memory: "256Mi"         # RAM tối thiểu 256 MB
+              cpu: "250m"             # CPU tối thiểu 25% (250 milli-core = 0.25 core)
+            # limits → Tài nguyên TỐI ĐA container được phép dùng
+            # Vượt quá memory → Pod bị kill (OOMKilled)
+            # Vượt quá CPU → bị throttle (chậm lại, không bị kill)
+            limits:
+              memory: "512Mi"         # RAM tối đa 512 MB
+              cpu: "500m"             # CPU tối đa 50% (0.5 core)
+
+          # volumeMounts → Mount volume vào thư mục trong container
+          volumeMounts:
+            - name: data-volume        # Tên volume (phải khớp với volumes bên dưới)
+              mountPath: /app/data     # Thư mục trong container sẽ gắn volume vào
+                                       # Dữ liệu ghi vào /app/data → lưu trên PV
+
+      # volumes → Khai báo volume cho Pod
+      volumes:
+        - name: data-volume            # Tên volume (dùng trong volumeMounts ở trên)
+          # persistentVolumeClaim → dùng PVC đã tạo
+          persistentVolumeClaim:
+            claimName: hello-k8s-data  # Tên PVC (phải khớp với metadata.name trong pvc.yaml)

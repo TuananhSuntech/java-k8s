@@ -1,0 +1,72 @@
+# ============================================================
+# 1. ServiceAccount = "tài khoản" cho app/user trong K8s
+# ============================================================
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: dev-user
+  namespace: dev                   # Thuộc namespace dev
+
+---
+
+# ============================================================
+# 2. Role = định nghĩa QUYỀN trong 1 namespace
+#    (ClusterRole = quyền trên TOÀN cluster)
+# ============================================================
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: dev-role
+  namespace: dev
+
+# rules → danh sách quyền
+rules:
+  # Quyền 1: Được xem Pods
+  - apiGroups: [""]                # "" = core API group (Pod, Service, ConfigMap...)
+    resources: ["pods"]            # Resource nào
+    verbs: ["get", "list", "watch"] # Hành động được phép
+
+  # Quyền 2: Được xem logs
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+
+  # Quyền 3: Được xem Services
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list"]
+
+  # KHÔNG có quyền: create, delete, update
+  # → dev-user KHÔNG THỂ tạo/xóa Pod, Service
+
+---
+
+# ============================================================
+# 3. RoleBinding = gắn Role vào ServiceAccount
+#    "dev-user" được gán quyền "dev-role" trong namespace "dev"
+# ============================================================
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dev-rolebinding
+  namespace: dev
+
+# subjects → AI được gán quyền
+subjects:
+  - kind: ServiceAccount
+    name: dev-user                 # ServiceAccount ở trên
+    namespace: dev
+
+# roleRef → gán QUYỀN nào
+roleRef:
+  kind: Role
+  name: dev-role                   # Role ở trên
+  apiGroup: rbac.authorization.k8s.io
+
+# Kết quả:
+# dev-user trong namespace dev:
+#   ✅ kubectl get pods -n dev
+#   ✅ kubectl logs <pod> -n dev
+#   ✅ kubectl get svc -n dev
+#   ❌ kubectl delete pod -n dev    (không có quyền delete)
+#   ❌ kubectl get pods -n default  (chỉ có quyền trong namespace dev)

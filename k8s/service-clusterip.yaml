@@ -1,0 +1,13 @@
+# Service ClusterIP = chỉ truy cập được từ bên trong cluster
+# Ingress sẽ nhận traffic từ ngoài → chuyển đến Service này
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-k8s-clusterip     # Tên Service mới
+spec:
+  type: ClusterIP                # Chỉ truy cập nội bộ (không mở port ra ngoài)
+  selector:
+    app: hello-k8s               # Gửi traffic đến Pod có label này
+  ports:
+    - port: 80                   # Port của Service
+      targetPort: 8080           # Port của container

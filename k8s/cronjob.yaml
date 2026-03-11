@@ -1,0 +1,40 @@
+# CronJob = chạy Job theo lịch (giống crontab Linux)
+apiVersion: batch/v1
+kind: CronJob
+
+metadata:
+  name: hello-cronjob
+
+spec:
+  # schedule → lịch chạy (cú pháp crontab)
+  # ┌───────── phút (0-59)
+  # │ ┌───────── giờ (0-23)
+  # │ │ ┌───────── ngày trong tháng (1-31)
+  # │ │ │ ┌───────── tháng (1-12)
+  # │ │ │ │ ┌───────── ngày trong tuần (0-6, 0=Chủ nhật)
+  # │ │ │ │ │
+  # * * * * *
+  schedule: "*/1 * * * *"          # Chạy mỗi 1 phút
+
+  # successfulJobsHistoryLimit → giữ bao nhiêu Job thành công
+  successfulJobsHistoryLimit: 3
+
+  # failedJobsHistoryLimit → giữ bao nhiêu Job thất bại
+  failedJobsHistoryLimit: 1
+
+  # jobTemplate → template cho mỗi Job được tạo
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: hello-cron
+              image: busybox:1.36
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  echo "CronJob chay luc: $(date)"
+                  echo "Gia lap backup database..."
+                  sleep 3
+                  echo "Backup xong!"
+          restartPolicy: OnFailure   # Nếu fail → retry

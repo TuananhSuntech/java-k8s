@@ -1,0 +1,41 @@
+# ArgoCD Application = kết nối Git repo với K8s cluster
+# ArgoCD sẽ theo dõi repo, khi có thay đổi → tự động sync (deploy)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+
+metadata:
+  name: hello-k8s                   # Tên app trong ArgoCD
+  namespace: argocd                  # ArgoCD luôn chạy trong namespace argocd
+
+spec:
+  # project → ArgoCD project (default = không giới hạn)
+  project: default
+
+  # source → LẤY config từ đâu (Git repo)
+  source:
+    # repoURL → URL Git repository
+    # Trong thực tế: https://github.com/yourname/java-k8s.git
+    # Ở đây dùng local path để demo
+    repoURL: https://github.com/argoproj/argocd-example-apps.git
+    targetRevision: HEAD             # Branch/tag (HEAD = latest)
+    path: guestbook                  # Thư mục chứa YAML trong repo
+
+  # destination → DEPLOY đến đâu (K8s cluster)
+  destination:
+    server: https://kubernetes.default.svc  # Cluster hiện tại
+    namespace: default                       # Deploy vào namespace nào
+
+  # syncPolicy → Cách ArgoCD sync
+  syncPolicy:
+    automated:
+      prune: true                    # Xóa resource trên K8s nếu bị xóa trong Git
+      selfHeal: true                 # Nếu ai đó sửa trực tiếp trên K8s → ArgoCD tự fix lại
+    syncOptions:
+      - CreateNamespace=true         # Tự tạo namespace nếu chưa có
+
+# Luồng GitOps:
+# 1. Dev push code lên Git
+# 2. ArgoCD phát hiện thay đổi (mỗi 3 phút hoặc webhook)
+# 3. ArgoCD so sánh Git vs K8s
+# 4. Nếu khác → tự động sync (deploy)
+# 5. Dashboard hiển thị trạng thái: Synced ✅ / OutOfSync ⚠️

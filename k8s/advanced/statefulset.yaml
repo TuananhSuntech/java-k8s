@@ -1,0 +1,65 @@
+# StatefulSet = quản lý app có trạng thái (database, message queue...)
+# Khác Deployment:
+#   - Pod có tên cố định: mysql-0, mysql-1 (không random)
+#   - Khởi động theo thứ tự: 0 trước, 1 sau
+#   - Mỗi Pod có PVC riêng (dữ liệu không chia sẻ)
+#   - Xóa Pod → PVC VẪN CÒN (dữ liệu không mất)
+apiVersion: apps/v1
+kind: StatefulSet
+
+metadata:
+  name: mysql
+
+spec:
+  # serviceName → BẮT BUỘC: tên Headless Service (để Pod có DNS riêng)
+  # mysql-0.mysql.default.svc.cluster.local
+  # mysql-1.mysql.default.svc.cluster.local
+  serviceName: mysql
+
+  replicas: 2                      # 2 instance MySQL
+
+  selector:
+    matchLabels:
+      app: mysql
+
+  template:
+    metadata:
+      labels:
+        app: mysql
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              value: "rootpass123"     # Trong production dùng Secret!
+            - name: MYSQL_DATABASE
+              value: "mydb"
+
+          # Mount PVC riêng cho mỗi Pod
+          volumeMounts:
+            - name: mysql-data
+              mountPath: /var/lib/mysql  # MySQL lưu data ở đây
+
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+
+  # volumeClaimTemplates → TỰ ĐỘNG tạo PVC riêng cho MỖI Pod
+  # mysql-0 → PVC: mysql-data-mysql-0
+  # mysql-1 → PVC: mysql-data-mysql-1
+  volumeClaimTemplates:
+    - metadata:
+        name: mysql-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: hostpath
+        resources:
+          requests:
+            storage: 200Mi

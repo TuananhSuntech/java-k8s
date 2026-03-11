@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-with-sidecar
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: app-with-sidecar
+  template:
+    metadata:
+      labels:
+        app: app-with-sidecar
+    spec:
+      # ============================================================
+      # Init Containers → chạy TRƯỚC app, theo thứ tự
+      # Tất cả init container PHẢI thành công → app mới start
+      # ============================================================
+      initContainers:
+        # Init 1: Kiểm tra database có sẵn sàng chưa
+        - name: wait-for-config
+          image: busybox:1.36
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "Init: Preparing config file..."
+              echo "database_url=mysql://localhost:3306/mydb" > /shared/config.txt
+              echo "Init: Config ready!"
+          # Mount shared volume để truyền data cho app container
+          volumeMounts:
+            - name: shared-data
+              mountPath: /shared
+
+      # ============================================================
+      # App Container + Sidecar → chạy SONG SONG
+      # ============================================================
+      containers:
+        # App chính
+        - name: app
+          image: busybox:1.36
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "App: Reading config from init container..."
+              cat /shared/config.txt
+              echo "App: Starting..."
+              while true; do
+                echo "$(date) | App running | Config: $(cat /shared/config.txt)" >> /var/log/app/app.log
+                sleep 10
+              done
+          volumeMounts:
+            - name: shared-data
+              mountPath: /shared           # Đọc config từ init container
+            - name: log-volume
+              mountPath: /var/log/app      # Ghi log vào đây
+
+        # Sidecar: Log shipper — đọc log và "gửi đi"
+        # Trong thực tế: Fluentd, Filebeat gửi log lên ELK/Loki
+        - name: log-sidecar
+          image: busybox:1.36
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              echo "Sidecar: Watching logs..."
+              tail -f /var/log/app/app.log
+          volumeMounts:
+            - name: log-volume
+              mountPath: /var/log/app      # Đọc log từ app container
+
+      # Shared volumes giữa các containers
+      volumes:
+        - name: shared-data
+          emptyDir: {}                     # Volume tạm, mất khi Pod xóa
+        - name: log-volume
+          emptyDir: {}

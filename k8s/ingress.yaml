@@ -1,0 +1,42 @@
+# Ingress = bộ điều hướng traffic từ bên ngoài vào cluster
+# Dựa vào domain hoặc path để quyết định gửi đến Service nào
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+
+metadata:
+  name: hello-k8s-ingress
+  namespace: default
+  annotations:
+    # nginx.ingress.kubernetes.io/rewrite-target = viết lại path trước khi gửi đến Service
+    # Ví dụ: /dev/abc → / (xóa prefix /dev)
+    # $2 = phần path sau prefix
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+
+spec:
+  # ingressClassName = dùng Ingress Controller nào (đã cài NGINX ở bước 1)
+  ingressClassName: nginx
+
+  # rules = danh sách luật điều hướng
+  rules:
+    # host = domain name (thêm vào file hosts để test local)
+    - host: myapp.local
+      http:
+        paths:
+          # Path "/" → gửi đến Service trong namespace default
+          # Ví dụ: myapp.local/ → "Hello from STAGING!"
+          - path: /()(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: hello-k8s-clusterip   # Tên Service đích
+                port:
+                  number: 80                 # Port của Service
+
+          # Path "/health" → health check
+          - path: /health
+            pathType: Prefix
+            backend:
+              service:
+                name: hello-k8s-clusterip
+                port:
+                  number: 80

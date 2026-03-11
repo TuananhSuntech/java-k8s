@@ -1,0 +1,35 @@
+# apiVersion: v1 → Phiên bản API của K8s (Service dùng v1, không cần apps/v1)
+apiVersion: v1
+
+# kind: Service → Loại resource cần tạo
+# Service = cổng vào cố định để truy cập các Pod
+# Pod có thể bị xóa/tạo lại (IP thay đổi), nhưng Service luôn có IP/port cố định
+kind: Service
+
+metadata:
+  name: hello-k8s           # Tên Service (dùng trong kubectl và DNS nội bộ cluster)
+
+spec:
+  # type: NodePort → Kiểu Service, mở port trên MỖI Node để truy cập từ bên ngoài
+  # Có 3 loại phổ biến:
+  #   ClusterIP  = chỉ truy cập được từ bên trong cluster (mặc định)
+  #   NodePort   = mở port trên Node → truy cập từ ngoài qua localhost:<nodePort>
+  #   LoadBalancer = tạo Load Balancer (dùng trên cloud: AWS, GCP, Azure)
+  type: NodePort
+
+  # selector → Service sẽ gửi traffic đến Pod nào?
+  # Tất cả Pod có label "app: hello-k8s" sẽ nhận traffic
+  # Phải khớp với label trong deployment.yaml
+  selector:
+    app: hello-k8s
+
+  ports:
+    - port: 80               # Port của Service (dùng khi gọi từ trong cluster)
+                              # Ví dụ: curl http://hello-k8s:80 (từ Pod khác trong cluster)
+      targetPort: 8080        # Port của container (Spring Boot lắng nghe 8080)
+                              # Service nhận ở port 80 → chuyển tiếp đến container port 8080
+      nodePort: 30080         # Port mở ra bên ngoài Node (range: 30000-32767)
+                              # Truy cập app: http://localhost:30080
+
+# Luồng traffic:
+# User → localhost:30080 (nodePort) → Service port 80 → Pod container port 8080
